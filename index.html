@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#140f30">
+  <title>Bajo los cerezos</title>
+  <style>
+    * { box-sizing: border-box }
+    html, body { margin: 0; width: 100%; min-height: 100%; background: #140f30; color: #fff; font-family: system-ui, sans-serif }
+    body { min-height: 100dvh; display: grid; place-items: center; overflow: hidden }
+    main { width: min(100vw, 1200px); padding: 12px; text-align: center }
+    h1 { margin: 0 0 10px; color: #ffd1e3; font-size: clamp(1.3rem, 4vw, 2rem); text-shadow: 0 2px #8e2a62 }
+    canvas { display: block; width: 100%; max-height: 78dvh; aspect-ratio: 16 / 9; object-fit: contain; image-rendering: pixelated; border: 3px solid #ffd1e3; border-radius: 8px; background: #201642; touch-action: none }
+    p { margin: 10px 0 0; color: #ffe6f0; font-size: clamp(.8rem, 2.5vw, 1rem) }
+    .controls { display: flex; justify-content: center; gap: 12px; margin-top: 10px }
+    button { min-width: 62px; min-height: 48px; border: 2px solid #ffd1e3; border-radius: 12px; background: #55224d; color: white; font-size: 1.25rem; font-weight: 700; touch-action: manipulation }
+    button:active { background: #a8306a }
+    @media (pointer:fine) { .controls { display:none } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Bajo los cerezos</h1>
+    <canvas id="game" width="320" height="180" aria-label="Juego Bajo los cerezos"></canvas>
+    <p id="help">Pulsa A o Espacio para comenzar · Flechas para caminar</p>
+    <div class="controls"><button id="left" aria-label="Caminar a la izquierda">◀</button><button id="action">A</button><button id="right" aria-label="Caminar a la derecha">▶</button></div>
+  </main>
+  <script>
+  (() => {
+    'use strict';
+    const c = document.querySelector('#game'), g = c.getContext('2d'), help = document.querySelector('#help');
+    g.imageSmoothingEnabled = false;
+    const keys = new Set(); let started = false, x = 56, t = 0, petals = Array.from({length:48}, () => ({x:Math.random()*320,y:Math.random()*180,v:12+Math.random()*24,s:Math.random()*6.28}));
+    const colors = ['#ffd1e3','#f7a9c9','#fbe3ee','#ffc0da','#fff'];
+    function tree(tx, ty, scale=1) {
+      g.fillStyle='#56301e'; g.fillRect(tx-3*scale,ty-38*scale,6*scale,38*scale);
+      [[-13,-40,15],[0,-49,17],[14,-39,14],[-1,-32,19]].forEach(([dx,dy,r],i)=>{g.fillStyle=['#a83f79','#d66d9e','#f3a5c4','#d976a5'][i];g.beginPath();g.arc(tx+dx*scale,ty+dy*scale,r*scale,0,Math.PI*2);g.fill();});
+      for(let i=0;i<14;i++){g.fillStyle=i%2?'#fff0f6':'#ffd1e3';g.fillRect(tx+(Math.random()*44-22)*scale,ty+(-50+Math.random()*27)*scale,2*scale,2*scale);}
+    }
+    function person(px, py, bear=false) {
+      g.fillStyle=bear?'#704222':'#9c2a80'; g.fillRect(px-7,py-29,14,24);
+      g.fillStyle=bear?'#95603a':'#ffe0cc'; g.fillRect(px-8,py-43,16,15);
+      if(bear){g.fillStyle='#704222';g.fillRect(px-10,py-48,6,6);g.fillRect(px+4,py-48,6,6);g.fillStyle='#171010';g.fillRect(px+3,py-37,3,3)}
+      else {g.fillStyle='#f2d38e';g.fillRect(px-9,py-47,18,8);g.fillStyle='#2fae6a';g.fillRect(px-4,py-37,2,2);g.fillRect(px+3,py-37,2,2)}
+      g.fillStyle='#3a1232';g.fillRect(px-5,py-5,4,5);g.fillRect(px+2,py-5,4,5);
+    }
+    function draw() {
+      t += 1/60;
+      const sky=g.createLinearGradient(0,0,0,180); sky.addColorStop(0,'#30245b');sky.addColorStop(.66,'#bd668f');sky.addColorStop(1,'#f5b39a');g.fillStyle=sky;g.fillRect(0,0,320,180);
+      g.fillStyle='#ffe7b0';g.beginPath();g.arc(268,38,14,0,Math.PI*2);g.fill();
+      g.fillStyle='#526c46';g.fillRect(0,145,320,35);g.fillStyle='#7fa957';g.fillRect(0,143,320,5);
+      tree(45,146,.92);tree(275,146,1.08);
+      petals.forEach(p=>{p.y+=p.v/60;p.x+=Math.sin(t*2+p.s)*.3;if(p.y>180){p.y=-4;p.x=Math.random()*320}g.fillStyle=colors[(p.s*10|0)%colors.length];g.fillRect(p.x,p.y,2,2)});
+      if(!started){g.fillStyle='#fff';g.textAlign='center';g.font='bold 15px monospace';g.fillText('Bajo los cerezos',160,78);g.font='9px monospace';g.fillText('Un paseo para ti',160,94);g.fillText('Pulsa A para empezar',160,125)}
+      else {person(x,148);person(260,148,true);g.fillStyle='#fff';g.textAlign='center';g.font='9px monospace';g.fillText(x<220?'Camina hacia Oso':'Gracias por venir',160,24);if(x>220){g.fillText('Aquí puedes descansar.',160,42);g.fillText('Presiona A para volver al inicio',160,65)}}
+      requestAnimationFrame(draw);
+    }
+    function act(){if(!started){started=true;help.textContent='Flechas o botones para caminar · A para interactuar';}else if(x>220){started=false;x=56;help.textContent='Pulsa A o Espacio para comenzar · Flechas para caminar';}}
+    addEventListener('keydown',e=>{keys.add(e.key);if(['ArrowLeft','ArrowRight',' ','a','A','Enter'].includes(e.key))e.preventDefault();if([' ','a','A','Enter'].includes(e.key))act()});addEventListener('keyup',e=>keys.delete(e.key));
+    function bind(id,key){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(key);if(key==='a')act()});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys.delete(key)))}
+    bind('left','ArrowLeft');bind('right','ArrowRight');bind('action','a');
+    function move(){if(started){if(keys.has('ArrowLeft'))x=Math.max(15,x-1);if(keys.has('ArrowRight'))x=Math.min(305,x+1)}requestAnimationFrame(move)}
+    requestAnimationFrame(draw);requestAnimationFrame(move);
+  })();
+  </script>
+</body>
+</html>
